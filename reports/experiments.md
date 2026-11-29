@@ -28,3 +28,8 @@
 - **Ensemble:** 15 fold models (`3` repeats × `5` folds), `157` stable features, `SEED = 42`
 - **Output:** `submissions/submission_baseline_B.csv` (`20000` rows, `772` flagged = `3.86%`, non-zero budgets: `685`)
 
+### Baseline Submission (`src/predict_baseline.py`)
+- **Selected purely by CV:** Option `B` (`58,768.86 ± 5,050.43` CV cost)
+- **Ensemble:** 15 fold models (`3` repeats × `5` folds), `157` stable features, `SEED = 42`
+- **Output:** `submissions/submission_baseline_B.csv` (`20000` rows, `1254` flagged = `6.27%`, non-zero budgets: `939`)
+

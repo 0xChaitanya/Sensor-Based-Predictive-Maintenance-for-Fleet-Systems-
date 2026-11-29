@@ -8,6 +8,7 @@ from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -15,6 +16,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from src.baseline_cv import (
+    CALIBRATION_METHOD,
     SEED,
     build_censoring_mask_and_weights,
     estimate_inner_sigma,
@@ -91,8 +93,18 @@ def main() -> None:
                 n_jobs=-1,
                 verbose=-1,
             )
-            clf.fit(X_train.iloc[tr_sub], y_fail[tr_sub], sample_weight=weights)
-            test_p_preds[model_idx] = clf.predict_proba(X_test)[:, 1]
+            calibrated_clf = CalibratedClassifierCV(
+                estimator=clf,
+                method=CALIBRATION_METHOD,
+                cv=3,
+                n_jobs=-1,
+            )
+            calibrated_clf.fit(
+                X_train.iloc[tr_sub],
+                y_fail[tr_sub],
+                sample_weight=weights,
+            )
+            test_p_preds[model_idx] = calibrated_clf.predict_proba(X_test)[:, 1]
 
             # 2. Repair-cost regressor (failures only)
             tr_fail = (fcol != fold) & fail_mask

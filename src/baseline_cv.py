@@ -9,6 +9,7 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 from scipy import stats
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import average_precision_score, log_loss, mean_absolute_error, r2_score
 from sklearn.model_selection import KFold
@@ -21,6 +22,7 @@ from src.features import get_stable_features
 from src.metrics import total_cost
 
 SEED = 42
+CALIBRATION_METHOD = "isotonic"
 TRAIN_PATH = REPO_ROOT / "data" / "train.csv"
 FOLDS_PATH = REPO_ROOT / "data" / "folds.csv"
 EXPERIMENTS_PATH = REPO_ROOT / "reports" / "experiments.md"
@@ -157,6 +159,7 @@ def run_failure_cv(
     fu_days: np.ndarray,
     fold_cols: list[np.ndarray],
     option: str,
+    calibration_method: str = CALIBRATION_METHOD,
 ) -> dict[str, object]:
     """Run 3-repeat 5-fold CV for LightGBM failure classifier under one censoring option."""
     n_rows = len(X)
@@ -187,8 +190,18 @@ def run_failure_cv(
                 n_jobs=-1,
                 verbose=-1,
             )
-            clf.fit(X.iloc[tr_sub], y_fail[tr_sub], sample_weight=weights)
-            oof_p[rep_idx, va_idx] = clf.predict_proba(X.iloc[va_idx])[:, 1]
+            calibrated_clf = CalibratedClassifierCV(
+                estimator=clf,
+                method=calibration_method,
+                cv=3,
+                n_jobs=-1,
+            )
+            calibrated_clf.fit(
+                X.iloc[tr_sub],
+                y_fail[tr_sub],
+                sample_weight=weights,
+            )
+            oof_p[rep_idx, va_idx] = calibrated_clf.predict_proba(X.iloc[va_idx])[:, 1]
 
         rep_metrics.append(
             {
